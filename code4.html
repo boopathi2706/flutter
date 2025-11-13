@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Experiment 4: Expense Tracker App</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    pre {
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .back, .copy-btn {
+      display: inline-block;
+      margin-top: 20px;
+      margin-right: 10px;
+      background: #00b4d8;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .back:hover { background: #ff5c5c; }
+    .copy-btn:hover { background: #0096c7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 4: Expense Tracker Application using Flutter and Firebase Firestore</h1>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'home_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(ExpenseTrackerApp());
+}
+
+class ExpenseTrackerApp extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Expense Tracker',
+      home: HomeScreen(),
+    );
+  }
+}
+
+// Implement CRUD Operations
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+class HomeScreen extends StatefulWidget {
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final CollectionReference expenses =
+      FirebaseFirestore.instance.collection('expenses');
+
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController amountController = TextEditingController();
+
+  void addExpense() {
+    expenses.add({
+      'name': nameController.text,
+      'amount': double.parse(amountController.text),
+      'date': DateTime.now(),
+    });
+  }
+
+  void updateExpense(String id) {
+    expenses.doc(id).update({
+      'name': nameController.text,
+      'amount': double.parse(amountController.text),
+    });
+  }
+
+  void deleteExpense(String id) {
+    expenses.doc(id).delete();
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Expense Tracker')),
+      body: StreamBuilder(
+        stream: expenses.orderBy('date', descending: true).snapshots(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
+          final docs = snapshot.data!.docs;
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              var data = docs[index];
+              return Card(
+                margin: EdgeInsets.all(10),
+                child: ListTile(
+                  title: Text(data['name']),
+                  subtitle: Text("₹${data['amount']}"),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.edit),
+                        onPressed: () => updateExpense(data.id),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.delete),
+                        onPressed: () => deleteExpense(data.id),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        child: Icon(Icons.add),
+        onPressed: addExpense,
+      ),
+    );
+  }
+}
+
+// pubspec.yaml dependencies:
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.0.0
+  cloud_firestore: ^5.0.0
+  charts_flutter: ^0.12.0
+  provider: ^6.0.5
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode() {
+      const codeText = document.getElementById("codeBlock").innerText;
+      navigator.clipboard.writeText(codeText);
+      alert("✅ Code copied to clipboard!");
+    }
+  </script>
+</body>
+</html>

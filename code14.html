@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 14 — Portfolio Website (Flutter Web)</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+    .note{opacity:.9;margin-bottom:10px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 14: Portfolio Website using Flutter Web</h1>
+    <p class="note">Below is a full `main.dart` example for a responsive Flutter Web portfolio. Add this to `lib/main.dart` in a Flutter web project and run with <code>flutter run -d chrome</code>.</p>
+
+    <pre id="codeBlock">
+// pubspec.yaml (add these dependencies)
+# sdk: Flutter 3.x+ usually includes material; add url_launcher if required
+# dependencies:
+#   flutter:
+#     sdk: flutter
+#   url_launcher: ^6.1.7
+// --- main.dart ---
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+void main() {
+  runApp(const PortfolioApp());
+}
+
+class PortfolioApp extends StatelessWidget {
+  const PortfolioApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'My Portfolio',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        primarySwatch: Colors.indigo,
+        useMaterial3: true,
+      ),
+      home: const PortfolioHome(),
+    );
+  }
+}
+
+class PortfolioHome extends StatelessWidget {
+  const PortfolioHome({super.key});
+
+  // Replace these with your actual data
+  final String name = 'Your Name';
+  final String title = 'Front-end Developer • UI/UX Designer';
+  final String about = 'I am a Computer Science student and front-end developer. I build responsive web apps and beautiful UI/UX designs.';
+  final List<Map<String, String>> projects = const [
+    {
+      'title': 'MarioJuicy - Food Ordering App',
+      'desc': 'React-based food ordering app with cart and animations.',
+      'url': 'https://github.com/yourname/mariojuicy'
+    },
+    {
+      'title': 'Spotify Clone',
+      'desc': 'Static Spotify-like UI using HTML/CSS/JS.',
+      'url': 'https://github.com/yourname/spotify-clone'
+    },
+  ];
+
+  Future<void> _launch(String url) async {
+    final Uri uri = Uri.parse(url);
+    if (!await launchUrl(uri)) {
+      throw 'Could not launch $uri';
+    }
+  }
+
+  Widget _buildHero(BuildContext c, bool isSmall) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 20),
+      child: isSmall
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(title, style: const TextStyle(fontSize: 16)),
+                const SizedBox(height: 12),
+                Text(about),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  children: [
+                    ElevatedButton.icon(onPressed: () => _launch('mailto:youremail@example.com'), icon: const Icon(Icons.email), label: const Text('Email')),
+                    OutlinedButton(onPressed: () => _launch('https://github.com/yourname'), child: const Text('GitHub')),
+                  ],
+                )
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text(title, style: const TextStyle(fontSize: 18)),
+                      const SizedBox(height: 16),
+                      Text(about, style: const TextStyle(fontSize: 15)),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          ElevatedButton.icon(onPressed: () => _launch('mailto:youremail@example.com'), icon: const Icon(Icons.email), label: const Text('Email')),
+                          const SizedBox(width: 12),
+                          OutlinedButton(onPressed: () => _launch('https://github.com/yourname'), child: const Text('GitHub')),
+                        ],
+                      )
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  flex: 1,
+                  child: Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        'https://via.placeholder.com/260x260.png?text=Your+Photo',
+                        width: 220,
+                        height: 220,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildProjectCard(BuildContext context, Map<String, String> p) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(14.0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(p['title'] ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(p['desc'] ?? ''),
+          const SizedBox(height: 12),
+          Row(children: [
+            TextButton(onPressed: () => _launch(p['url'] ?? ''), child: const Text('View on GitHub')),
+          ])
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+      color: Colors.indigo.shade700,
+      child: Column(
+        children: [
+          Text('© ${DateTime.now().year} $name', style: const TextStyle(color: Colors.white)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 12, children: [
+            InkWell(onTap: () => _launch('https://linkedin.com/in/yourname'), child: const Text('LinkedIn', style: TextStyle(color: Colors.white))),
+            InkWell(onTap: () => _launch('https://github.com/yourname'), child: const Text('GitHub', style: TextStyle(color: Colors.white))),
+          ])
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final bool isSmall = constraints.maxWidth < 800;
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Portfolio'),
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+        ),
+        extendBodyBehindAppBar: true,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xFF667EEA), Color(0xFF764BA2)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 80),
+                  padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 18),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Card(
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 8,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20.0),
+                        child: Column(
+                          children: [
+                            _buildHero(context, isSmall),
+                            const SizedBox(height: 20),
+                            Align(alignment: Alignment.centerLeft, child: Text('Projects', style: Theme.of(context).textTheme.titleLarge)),
+                            const SizedBox(height: 12),
+                            GridView.count(
+                              crossAxisCount: isSmall ? 1 : 2,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              children: projects.map((p) => _buildProjectCard(context, p)).toList(),
+                            ),
+                            const SizedBox(height: 20),
+                            Align(alignment: Alignment.centerLeft, child: Text('Skills', style: Theme.of(context).textTheme.titleLarge)),
+                            const SizedBox(height: 8),
+                            Wrap(spacing: 10, runSpacing: 10, children: [
+                              Chip(label: Text('Flutter')), Chip(label: Text('React')), Chip(label: Text('HTML/CSS')), Chip(label: Text('UI/UX')), Chip(label: Text('JavaScript')),
+                            ]),
+                            const SizedBox(height: 20),
+                            Align(alignment: Alignment.centerLeft, child: Text('Contact', style: Theme.of(context).textTheme.titleLarge)),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(onPressed: () => _launch('mailto:youremail@example.com'), icon: const Icon(Icons.email), label: const Text('Get in touch')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 30),
+                _buildFooter(),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){
+      const text = document.getElementById('codeBlock').innerText;
+      navigator.clipboard.writeText(text).then(()=>alert('✅ Code copied to clipboard'), ()=>alert('Copy failed'));
+    }
+  </script>
+</body>
+</html>

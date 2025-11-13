@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 13 — Music Player App</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 13: Music Player App with Gesture Controls</h1>
+    <p style="opacity:.9">Skeleton & guidance from the manual — use audio_players package and GestureDetector. :contentReference[oaicite:20]{index=20}</p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
+
+void main() => runApp(const MusicApp());
+
+class MusicApp extends StatelessWidget {
+  const MusicApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(title: 'Music Player', home: MusicHome(), debugShowCheckedModeBanner: false);
+  }
+}
+
+class MusicHome extends StatefulWidget {
+  @override State<MusicHome> createState() => _MusicHomeState();
+}
+
+class _MusicHomeState extends State<MusicHome> {
+  final AudioPlayer player = AudioPlayer();
+  bool isPlaying = false;
+
+  void play() async {
+    await player.play(UrlSource('https://www.sample-videos.com/audio/mp3/wave.mp3'));
+    setState(() => isPlaying = true);
+  }
+  void pause() async { await player.pause(); setState(()=>isPlaying=false); }
+  void nextTrack() { /* implement track list */ }
+  void prevTrack() { /* implement track list */ }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Music Player')),
+      body: GestureDetector(
+        onHorizontalDragEnd: (details) {
+          if (details.primaryVelocity! < 0) nextTrack(); else prevTrack();
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(isPlaying ? Icons.music_note : Icons.music_off, size: 80),
+            const SizedBox(height: 20),
+            ElevatedButton(child: Text(isPlaying ? 'Pause' : 'Play'), onPressed: () => isPlaying ? pause() : play()),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconButton(icon: Icon(Icons.skip_previous), onPressed: prevTrack),
+              IconButton(icon: Icon(Icons.skip_next), onPressed: nextTrack),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

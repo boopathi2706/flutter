@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 11 — Restaurant Ordering System</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 11: Restaurant Ordering System</h1>
+    <p style="opacity:.9">Menu + orders example (Firestore) taken from manual. :contentReference[oaicite:16]{index=16}</p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const RestaurantApp());
+}
+
+class RestaurantApp extends StatelessWidget {
+  const RestaurantApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(title: 'Restaurant Ordering System', theme: ThemeData(primarySwatch: Colors.red), home: const MenuScreen());
+  }
+}
+
+class MenuScreen extends StatefulWidget {
+  const MenuScreen({super.key});
+  @override State<MenuScreen> createState() => _MenuScreenState();
+}
+
+class _MenuScreenState extends State<MenuScreen> {
+  final firestore = FirebaseFirestore.instance;
+  final List<Map<String, dynamic>> cart = [];
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Restaurant Menu')),
+      body: StreamBuilder(
+        stream: firestore.collection('menu').snapshots(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) return const CircularProgressIndicator();
+          final menuItems = snapshot.data!.docs;
+          return ListView.builder(
+            itemCount: menuItems.length,
+            itemBuilder: (context, index) {
+              var item = menuItems[index];
+              return Card(
+                margin: const EdgeInsets.all(8),
+                child: ListTile(
+                  title: Text(item['name']),
+                  subtitle: Text("₹${item['price']}"),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () {
+                      cart.add({'name': item['name'], 'price': item['price']});
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item['name']} added to cart')));
+                    },
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => OrderScreen(cart: cart)));
+        },
+        child: const Icon(Icons.shopping_cart),
+      ),
+    );
+  }
+}
+
+class OrderScreen extends StatelessWidget {
+  final List<Map<String, dynamic>> cart;
+  const OrderScreen({super.key, required this.cart});
+  Widget build(BuildContext context) {
+    final total = cart.fold(0, (sum, item) => sum + item['price']);
+    final firestore = FirebaseFirestore.instance;
+
+    Future<void> placeOrder() async {
+      await firestore.collection('orders').add({'items': cart, 'total': total, 'status': 'Preparing', 'timestamp': DateTime.now()});
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order Placed Successfully!')));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Your Order')),
+      body: Column(children: [
+        Expanded(child: ListView(children: cart.map((item) => ListTile(title: Text(item['name']), trailing: Text("₹${item['price']}"))).toList())),
+        Text("Total: ₹$total", style: const TextStyle(fontSize: 18)),
+        const SizedBox(height: 10),
+        ElevatedButton(onPressed: placeOrder, child: const Text('Place Order')),
+      ]),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 8 — Fitness Tracker App</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 8: Fitness Tracker Application</h1>
+    <p style="opacity:.9">Code excerpt / structure (Firestore + charts) from your manual. :contentReference[oaicite:10]{index=10}</p>
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const FitnessTrackerApp());
+}
+
+class FitnessTrackerApp extends StatelessWidget {
+  const FitnessTrackerApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Fitness Tracker',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: const FitnessHomePage(),
+    );
+  }
+}
+
+class FitnessHomePage extends StatefulWidget {
+  const FitnessHomePage({super.key});
+  State<FitnessHomePage> createState() => _FitnessHomePageState();
+}
+
+class _FitnessHomePageState extends State<FitnessHomePage> {
+  final TextEditingController stepsController = TextEditingController();
+  final TextEditingController caloriesController = TextEditingController();
+  final TextEditingController sleepController = TextEditingController();
+
+  Future<void> saveData() async {
+    await FirebaseFirestore.instance.collection('fitness_data').add({
+      'steps': int.parse(stepsController.text),
+      'calories': int.parse(caloriesController.text),
+      'sleep': double.parse(sleepController.text),
+      'date': DateTime.now(),
+    });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Data Saved Successfully!')));
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Fitness Tracker')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(controller: stepsController, decoration: const InputDecoration(labelText: 'Steps')),
+            TextField(controller: caloriesController, decoration: const InputDecoration(labelText: 'Calories Burned')),
+            TextField(controller: sleepController, decoration: const InputDecoration(labelText: 'Sleep Hours')),
+            const SizedBox(height: 20),
+            ElevatedButton(onPressed: saveData, child: const Text('Save Data')),
+            const SizedBox(height: 30),
+            Expanded(
+              child: StreamBuilder(
+                stream: FirebaseFirestore.instance.collection('fitness_data').snapshots(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) return const CircularProgressIndicator();
+                  final docs = snapshot.data!.docs;
+                  return ListView.builder(
+                    itemCount: docs.length,
+                    itemBuilder: (context, index) {
+                      var data = docs[index];
+                      return Card(
+                        child: ListTile(
+                          title: Text("Steps: ${data['steps']}, Calories: ${data['calories']}"),
+                          subtitle: Text("Sleep: ${data['sleep']} hrs"),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

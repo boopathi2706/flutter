@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 5 — Tourism App (Multi-Page Navigation)</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      overflow-x:auto;
+      line-height:1.5;
+      font-size:14px;
+      text-align:left;
+    }
+    .copy-btn,.back{
+      display:inline-block;
+      margin-top:16px;
+      margin-right:10px;
+      padding:10px 16px;
+      border-radius:8px;
+      text-decoration:none;
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+    }
+    .copy-btn{ background:#00b4d8; }
+    .back{ background:#ff5c5c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 5: Multi-Page Navigation — Tourism App</h1>
+    <p style="opacity:.9; margin-bottom:12px;">
+      Code snippet (main.dart sample) taken from your uploaded manual. :contentReference[oaicite:2]{index=2}
+    </p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'home_page.dart';
+import 'beach_page.dart';
+import 'mountain_page.dart';
+
+void main() => runApp(TourismApp());
+
+class TourismApp extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Tourism App',
+      initialRoute: '/',
+      routes: {
+        '/': (context) => HomePage(),
+        '/beach': (context) => BeachPage(),
+        '/mountain': (context) => MountainPage(),
+      },
+    );
+  }
+}
+
+//
+// home_page.dart (example structure)
+//
+/*
+import 'package:flutter/material.dart';
+
+class HomePage extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('ExploreNow')),
+      body: ListView(
+        children: [
+          ListTile(
+            title: Text('Marina Beach'),
+            trailing: ElevatedButton(
+              child: Text('View Details'),
+              onPressed: () => Navigator.pushNamed(context, '/beach'),
+            ),
+          ),
+          ListTile(
+            title: Text('Ooty Hills'),
+            trailing: ElevatedButton(
+              child: Text('View Details'),
+              onPressed: () => Navigator.pushNamed(context, '/mountain'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+*/
+
+//
+// beach_page.dart and mountain_page.dart would show images & description,
+// and you can add GestureDetector for swipe navigation:
+//
+// GestureDetector(
+//   onHorizontalDragEnd: (details) {
+//     if (details.primaryVelocity! < 0) {
+//       Navigator.pushNamed(context, '/mountain');
+//     } else if (details.primaryVelocity! > 0) {
+//       Navigator.pop(context);
+//     }
+//   },
+//   child: /* page content */
+// );
+//
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){
+      const text = document.getElementById('codeBlock').innerText;
+      navigator.clipboard.writeText(text).then(()=>{
+        alert('✅ Code copied to clipboard');
+      }, ()=>{ alert('Failed to copy'); });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 12 — News Aggregator App</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 12: News Aggregator App</h1>
+    <p style="opacity:.9">Example flow & fetch code using NewsAPI (from manual). Replace <code>YOUR_API_KEY</code>. :contentReference[oaicite:18]{index=18}</p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
+void main() => runApp(const NewsApp());
+
+class NewsApp extends StatelessWidget {
+  const NewsApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(title: 'News Aggregator', home: NewsListScreen(), debugShowCheckedModeBanner: false);
+  }
+}
+
+class NewsListScreen extends StatefulWidget {
+  @override State<NewsListScreen> createState() => _NewsListScreenState();
+}
+
+class _NewsListScreenState extends State<NewsListScreen> {
+  List articles = [];
+  final String apiKey = "YOUR_API_KEY";
+  String category = "general";
+
+  void initState() { super.initState(); fetchNews(); }
+
+  Future<void> fetchNews() async {
+    final url = Uri.parse("https://newsapi.org/v2/top-headlines?country=in&category=$category&apiKey=$apiKey");
+    final res = await http.get(url);
+    if (res.statusCode == 200) {
+      final data = json.decode(res.body);
+      setState(() { articles = data['articles']; });
+    }
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Top Headlines')),
+      body: articles.isEmpty ? const Center(child: CircularProgressIndicator()) : ListView.builder(
+        itemCount: articles.length,
+        itemBuilder: (_, i) {
+          final a = articles[i];
+          return Card(
+            child: ListTile(
+              leading: a['urlToImage'] != null ? Image.network(a['urlToImage'], width: 80, fit: BoxFit.cover) : null,
+              title: Text(a['title'] ?? ''),
+              subtitle: Text(a['description'] ?? ''),
+              onTap: () { /* open detail or webview */ },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

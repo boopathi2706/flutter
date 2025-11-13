@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 10 — Chat App with Firebase</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 10: Chat Application with Firebase</h1>
+    <p style="opacity:.9">Realtime text + image chat using Firestore & Storage. Example taken from manual. :contentReference[oaicite:14]{index=14}</p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:io';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const ChatApp());
+}
+
+class ChatApp extends StatelessWidget {
+  const ChatApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(title: 'Firebase Chat', theme: ThemeData(primarySwatch: Colors.teal), home: const ChatScreen());
+  }
+}
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final TextEditingController msgController = TextEditingController();
+  final FirebaseAuth auth = FirebaseAuth.instance;
+  final ImagePicker picker = ImagePicker();
+
+  Future<void> sendMessage({String? imageUrl}) async {
+    if (msgController.text.trim().isEmpty && imageUrl == null) return;
+    await firestore.collection('messages').add({
+      'text': msgController.text,
+      'imageUrl': imageUrl,
+      'sender': auth.currentUser?.email ?? "Anonymous",
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+    msgController.clear();
+  }
+
+  Future<void> sendImage() async {
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      final ref = FirebaseStorage.instance.ref().child('chat_images').child('${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await ref.putFile(File(picked.path));
+      final imageUrl = await ref.getDownloadURL();
+      await sendMessage(imageUrl: imageUrl);
+    }
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chat Room')),
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder(
+              stream: firestore.collection('messages').orderBy('timestamp', descending: true).snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const CircularProgressIndicator();
+                final docs = snapshot.data!.docs;
+                return ListView.builder(
+                  reverse: true,
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    var msg = docs[index];
+                    return ListTile(
+                      title: msg['imageUrl'] != null ? Image.network(msg['imageUrl']) : Text(msg['text'] ?? ''),
+                      subtitle: Text(msg['sender']),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          Row(
+            children: [
+              IconButton(icon: const Icon(Icons.image), onPressed: sendImage),
+              Expanded(
+                child: TextField(controller: msgController, decoration: const InputDecoration(hintText: "Type a message")),
+              ),
+              IconButton(icon: const Icon(Icons.send), onPressed: () => sendMessage()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

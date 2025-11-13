@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 6 — To-Do List with Notifications</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      overflow-x:auto;
+      line-height:1.5;
+      font-size:14px;
+      text-align:left;
+    }
+    .copy-btn,.back{
+      display:inline-block;
+      margin-top:16px;
+      margin-right:10px;
+      padding:10px 16px;
+      border-radius:8px;
+      text-decoration:none;
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+    }
+    .copy-btn{ background:#00b4d8; }
+    .back{ background:#ff5c5c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 6: To-Do List with Notifications</h1>
+    <p style="opacity:.9; margin-bottom:12px;">
+      Implementation example (based on PDF instructions: provider + flutter_local_notifications + hive/shared_preferences). :contentReference[oaicite:4]{index=4}
+    </p>
+
+    <pre id="codeBlock">
+// pubspec.yaml (add)
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.0.5
+  flutter_local_notifications: ^12.0.4
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  intl: ^0.17.0
+
+// main.dart (example)
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'task_model.dart';
+import 'todo_home.dart';
+
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+  Hive.registerAdapter(TaskAdapter());
+  await Hive.openBox<Task>('tasks');
+
+  const AndroidInitializationSettings initialSettingsAndroid =
+      AndroidInitializationSettings('@mipmap/ic_launcher');
+  final InitializationSettings initSettings = InitializationSettings(
+    android: initialSettingsAndroid,
+  );
+
+  await flutterLocalNotificationsPlugin.initialize(initSettings);
+
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => TaskProvider(),
+      child: MyApp(),
+    ),
+  );
+}
+
+class MyApp extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'ToDo with Notifications',
+      home: TodoHome(),
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+// task_model.dart (example Hive model + provider)
+import 'package:hive/hive.dart';
+part 'task_model.g.dart';
+
+@HiveType(typeId: 0)
+class Task extends HiveObject {
+  @HiveField(0)
+  String title;
+  @HiveField(1)
+  String description;
+  @HiveField(2)
+  DateTime? remindAt;
+  @HiveField(3)
+  bool isDone;
+
+  Task({required this.title, this.description='', this.remindAt, this.isDone=false});
+}
+
+class TaskProvider with ChangeNotifier {
+  final Box<Task> box = Hive.box<Task>('tasks');
+
+  List<Task> get tasks => box.values.toList();
+
+  Future addTask(Task t) async {
+    await box.add(t);
+    notifyListeners();
+    if (t.remindAt != null) scheduleNotification(t);
+  }
+
+  Future updateTask(int index, Task t) async {
+    await box.putAt(index, t);
+    notifyListeners();
+  }
+
+  Future deleteTask(int index) async {
+    await box.deleteAt(index);
+    notifyListeners();
+  }
+
+  void scheduleNotification(Task t) {
+    if (t.remindAt == null) return;
+    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final scheduled = t.remindAt!;
+    final androidDetails = AndroidNotificationDetails('todo_channel', 'ToDo reminders',
+        importance: Importance.max, priority: Priority.high);
+    final details = NotificationDetails(android: androidDetails);
+    flutterLocalNotificationsPlugin.zonedSchedule(
+      id,
+      'Task Reminder',
+      t.title,
+      scheduled.toUtc(),
+      details,
+      androidAllowWhileIdle: true,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.dateAndTime,
+    );
+  }
+}
+
+// todo_home.dart (UI skeleton)
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'task_model.dart';
+import 'package:intl/intl.dart';
+
+class TodoHome extends StatefulWidget {
+  @override
+  State<TodoHome> createState() => _TodoHomeState();
+}
+
+class _TodoHomeState extends State<TodoHome> {
+  final titleController = TextEditingController();
+  final descController = TextEditingController();
+  DateTime? pickedDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = Provider.of<TaskProvider>(context);
+    return Scaffold(
+      appBar: AppBar(title: Text('To-Do List')),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              itemCount: provider.tasks.length,
+              itemBuilder: (_, i) {
+                final t = provider.tasks[i];
+                return ListTile(
+                  title: Text(t.title),
+                  subtitle:
+                      Text(t.remindAt != null ? DateFormat.yMd().add_jm().format(t.remindAt!) : t.description),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete),
+                    onPressed: () => provider.deleteTask(i),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(12),
+            child: Column(
+              children: [
+                TextField(controller: titleController, decoration: InputDecoration(labelText: 'Title')),
+                TextField(controller: descController, decoration: InputDecoration(labelText: 'Description')),
+                Row(
+                  children: [
+                    ElevatedButton(
+                      child: Text(pickedDate == null ? 'Pick Date' : DateFormat.yMd().add_jm().format(pickedDate!)),
+                      onPressed: () async {
+                        final d = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime.now().subtract(Duration(days:1)), lastDate: DateTime(2100));
+                        if (d != null) {
+                          final t = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                          if (t != null) {
+                            setState(() {
+                              pickedDate = DateTime(d.year,d.month,d.day,t.hour,t.minute);
+                            });
+                          }
+                        }
+                      },
+                    ),
+                    SizedBox(width:12),
+                    ElevatedButton(
+                      child: Text('Add Task'),
+                      onPressed: () {
+                        final task = Task(title: titleController.text, description: descController.text, remindAt: pickedDate);
+                        provider.addTask(task);
+                        titleController.clear();
+                        descController.clear();
+                        setState(()=> pickedDate = null);
+                      },
+                    )
+                  ],
+                )
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){
+      const text = document.getElementById('codeBlock').innerText;
+      navigator.clipboard.writeText(text).then(()=> alert('✅ Code copied to clipboard'), ()=> alert('Copy failed'));
+    }
+  </script>
+</body>
+</html>

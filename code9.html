@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Experiment 9 — Movie Recommendation App</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    pre{background:rgba(0,0,0,0.6);color:#fff;padding:18px;border-radius:10px;white-space:pre-wrap;overflow-x:auto;line-height:1.5;font-size:14px;text-align:left;}
+    .copy-btn,.back{display:inline-block;margin-top:16px;margin-right:10px;padding:10px 16px;border-radius:8px;text-decoration:none;color:#fff;font-weight:600;cursor:pointer;}
+    .copy-btn{background:#00b4d8;} .back{background:#ff5c5c;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 9: Movie Recommendation Application</h1>
+    <p style="opacity:.9">TMDb fetching example & UI taken from your manual. Replace <code>YOUR_API_KEY</code> with your key. :contentReference[oaicite:12]{index=12}</p>
+
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(const MovieApp());
+
+class MovieApp extends StatelessWidget {
+  const MovieApp({super.key});
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Movie Recommendation App',
+      theme: ThemeData(primarySwatch: Colors.red),
+      home: const MovieListScreen(),
+    );
+  }
+}
+
+class MovieListScreen extends StatefulWidget {
+  const MovieListScreen({super.key});
+  State<MovieListScreen> createState() => _MovieListScreenState();
+}
+
+class _MovieListScreenState extends State<MovieListScreen> {
+  List movies = [];
+  String apiKey = "YOUR_API_KEY";
+
+  void initState() {
+    super.initState();
+    fetchMovies();
+  }
+
+  Future<void> fetchMovies() async {
+    final url = Uri.parse("https://api.themoviedb.org/3/movie/popular?api_key=$apiKey");
+    final response = await http.get(url);
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      setState(() {
+        movies = data['results'];
+      });
+    }
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Popular Movies")),
+      body: movies.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10),
+              itemCount: movies.length,
+              itemBuilder: (context, index) {
+                final movie = movies[index];
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => MovieDetailScreen(movie: movie)));
+                  },
+                  child: Hero(
+                    tag: movie['id'],
+                    child: Card(
+                      child: Column(
+                        children: [
+                          Image.network('https://image.tmdb.org/t/p/w500${movie['poster_path']}', height:150, fit:BoxFit.cover),
+                          Text(movie['title'], textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+            ),
+    );
+  }
+}
+
+class MovieDetailScreen extends StatelessWidget {
+  final Map movie;
+  const MovieDetailScreen({super.key, required this.movie});
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(movie['title'])),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            Hero(tag: movie['id'], child: Image.network('https://image.tmdb.org/t/p/w500${movie['poster_path']}')),
+            Padding(padding: const EdgeInsets.all(16.0), child: Text(movie['overview'], style: const TextStyle(fontSize: 16))),
+            ElevatedButton(
+              onPressed: () async {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString(movie['title'], movie['overview']);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Added to favourites!")));
+              },
+              child: const Text("Add to Favourites"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode(){ const t = document.getElementById('codeBlock').innerText; navigator.clipboard.writeText(t).then(()=>alert('✅ Code copied')); }
+  </script>
+</body>
+</html>

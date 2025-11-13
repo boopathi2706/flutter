@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Experiment 2: Personalized Diary App</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    pre {
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .back, .copy-btn {
+      display: inline-block;
+      margin-top: 20px;
+      margin-right: 10px;
+      background: #00b4d8;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .back:hover { background: #ff5c5c; }
+    .copy-btn:hover { background: #0096c7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Experiment 2: Personalized Diary App using Flutter and Firebase</h1>
+    <pre id="codeBlock">
+import 'package:flutter/material.dart';  
+import 'package:firebase_core/firebase_core.dart';  
+import 'login_screen.dart';  
+
+void main() async {  
+  WidgetsFlutterBinding.ensureInitialized();  
+  await Firebase.initializeApp();  
+  runApp(DiaryApp());  
+}  
+
+class DiaryApp extends StatelessWidget {  
+  Widget build(BuildContext context) {  
+    return MaterialApp(  
+      title: 'Personal Diary',  
+      home: LoginScreen(),  
+      debugShowCheckedModeBanner: false,  
+    );  
+  }  
+}  
+
+// login_screen.dart  
+import 'package:flutter/material.dart';  
+import 'package:firebase_auth/firebase_auth.dart';  
+import 'home_screen.dart';  
+
+class LoginScreen extends StatefulWidget {  
+  _LoginScreenState createState() => _LoginScreenState();  
+}  
+
+class _LoginScreenState extends State<LoginScreen> {  
+  final emailController = TextEditingController();  
+  final passwordController = TextEditingController();  
+
+  void loginUser() async {  
+    try {  
+      await FirebaseAuth.instance.signInWithEmailAndPassword(  
+        email: emailController.text,  
+        password: passwordController.text,  
+      );  
+      Navigator.pushReplacement(  
+        context,  
+        MaterialPageRoute(builder: (context) => HomeScreen()),  
+      );  
+    } catch (e) {  
+      ScaffoldMessenger.of(context).showSnackBar(  
+        SnackBar(content: Text('Login Failed: $e')),  
+      );  
+    }  
+  }  
+
+  Widget build(BuildContext context) {  
+    return Scaffold(  
+      appBar: AppBar(title: Text("Login")),  
+      body: Padding(  
+        padding: EdgeInsets.all(20),  
+        child: Column(  
+          children: [  
+            TextField(controller: emailController, decoration: InputDecoration(labelText: "Email")),  
+            TextField(controller: passwordController, obscureText: true, decoration: InputDecoration(labelText: "Password")),  
+            ElevatedButton(onPressed: loginUser, child: Text("Login")),  
+          ],  
+        ),  
+      ),  
+    );  
+  }  
+}  
+
+// home_screen.dart  
+import 'package:flutter/material.dart';  
+import 'package:cloud_firestore/cloud_firestore.dart';  
+import 'package:firebase_auth/firebase_auth.dart';  
+import 'new_entry.dart';  
+
+class HomeScreen extends StatelessWidget {  
+  final user = FirebaseAuth.instance.currentUser;  
+  Widget build(BuildContext context) {  
+    return Scaffold(  
+      appBar: AppBar(title: Text('My Diary')),  
+      body: StreamBuilder(  
+        stream: FirebaseFirestore.instance  
+            .collection('entries')  
+            .where('userID', isEqualTo: user?.uid)  
+            .snapshots(),  
+        builder: (context, snapshot) {  
+          if (!snapshot.hasData) return CircularProgressIndicator();  
+          var docs = snapshot.data!.docs;  
+          return ListView.builder(  
+            itemCount: docs.length,  
+            itemBuilder: (context, index) {  
+              var data = docs[index];  
+              return ListTile(  
+                title: Text(data['title']),  
+                subtitle: Text(data['content']),  
+              );  
+            },  
+          );  
+        },  
+      ),  
+      floatingActionButton: FloatingActionButton(  
+        onPressed: () {  
+          Navigator.push(context, MaterialPageRoute(builder: (_) => NewEntry()));  
+        },  
+        child: Icon(Icons.add),  
+      ),  
+    );  
+  }  
+}  
+
+// new_entry.dart  
+import 'package:flutter/material.dart';  
+import 'package:cloud_firestore/cloud_firestore.dart';  
+import 'package:firebase_auth/firebase_auth.dart';  
+
+class NewEntry extends StatefulWidget {  
+  _NewEntryState createState() => _NewEntryState();  
+}  
+
+class _NewEntryState extends State<NewEntry> {  
+  final titleController = TextEditingController();  
+  final contentController = TextEditingController();  
+
+  void saveEntry() {  
+    final user = FirebaseAuth.instance.currentUser;  
+    FirebaseFirestore.instance.collection('entries').add({  
+      'title': titleController.text,  
+      'content': contentController.text,  
+      'date': DateTime.now(),  
+      'userID': user?.uid,  
+    });  
+    Navigator.pop(context);  
+  }  
+
+  Widget build(BuildContext context) {  
+    return Scaffold(  
+      appBar: AppBar(title: Text("New Entry")),  
+      body: Padding(  
+        padding: EdgeInsets.all(16),  
+        child: Column(  
+          children: [  
+            TextField(controller: titleController, decoration: InputDecoration(labelText: "Title")),  
+            TextField(controller: contentController, decoration: InputDecoration(labelText: "Content"), maxLines: 5),  
+            ElevatedButton(onPressed: saveEntry, child: Text("Save")),  
+          ],  
+        ),  
+      ),  
+    );  
+  }  
+}
+    </pre>
+
+    <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+    <a href="index.html" class="back">⬅ Back</a>
+  </div>
+
+  <script>
+    function copyCode() {
+      const codeText = document.getElementById("codeBlock").innerText;
+      navigator.clipboard.writeText(codeText);
+      alert("✅ Code copied to clipboard!");
+    }
+  </script>
+</body>
+</html>
